@@ -320,7 +320,14 @@
 		    color: #60a5fa;
 		    font-weight: 600;
 		}
-		
+		#bubbles {
+		    position: fixed;
+		    inset: 0;
+		    width: 100%;
+		    height: 100%;
+		    z-index: -1;              /* behind the content */
+		    pointer-events: none;     /* doesn't block clicks */
+		}
 		/* Tablet */
 		@media (max-width: 768px) {
 		    footer {
@@ -426,7 +433,7 @@
 </head>
 
 <body>
-
+	<canvas id="bubbles" aria-hidden="true"></canvas>
     <!-- Navigation -->
     <header class="navbar">
 
@@ -634,6 +641,63 @@
 	        &copy; 2026 SecureBank. Academic project demonstration.
 	    </p>
 	</footer>
+	<script>
+    const canvas = document.getElementById("bubbles");
+    const ctx = canvas.getContext("2d");
+    let balls = [];
 
+    function setup() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const count = window.innerWidth < 550 ? 12 : 25;
+
+        balls = Array.from({ length: count }, () => {
+            const angle = Math.random() * Math.PI * 2;   // any direction
+            const speed = 0.3 + Math.random() * 0.6;
+            return {
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                dx: Math.cos(angle) * speed,
+                dy: Math.sin(angle) * speed,
+                r: 12 + Math.random() * 28               // size
+            };
+        });
+    }
+
+    function drawBall(b) {
+        const shine = ctx.createRadialGradient(
+            b.x - b.r * 0.35, b.y - b.r * 0.35, b.r * 0.1,
+            b.x, b.y, b.r
+        );
+        shine.addColorStop(0, "rgba(255, 255, 255, 0.9)");
+        shine.addColorStop(0.4, "rgba(186, 230, 253, 0.25)");
+        shine.addColorStop(1, "rgba(96, 165, 250, 0.3)");
+
+        ctx.fillStyle = shine;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (const b of balls) {
+            b.x += b.dx;
+            b.y += b.dy;
+            if (b.x < b.r) b.dx = Math.abs(b.dx);        // bounce off edges
+            if (b.x > canvas.width - b.r) b.dx = -Math.abs(b.dx);
+            if (b.y < b.r) b.dy = Math.abs(b.dy);
+            if (b.y > canvas.height - b.r) b.dy = -Math.abs(b.dy);
+            drawBall(b);
+        }
+
+        requestAnimationFrame(draw);                     // repeat forever
+    }
+
+    window.addEventListener("resize", setup);
+    setup();
+    draw();
+</script>
 </body>
 </html>
